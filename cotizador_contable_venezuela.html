@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo y Cotizador Integral Contable y Jurídico Venezuela (Anclado al Euro BCV)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Tipografía base y fondo neutro de oficina */
+        body {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* Dos columnas siempre visibles en escritorio */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Firma y sello sobre papel */
+        .signature-img {
+            max-height: 84px;
+            max-width: 220px;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+        }
+
+        /* Reglas limpias de impresión / PDF */
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .workspace-grid {
+                display: block !important;
+            }
+            #quote-panel {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                width: 100% !important;
+            }
+            input, textarea, select {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Notificaciones tipo toast -->
+    <div id="toast-stack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+
+    <!-- Encabezado principal -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow no-print">
+        <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                        <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/>
+                        <path d="M7 21h10"/><path d="M12 3v18"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 id="hdr-firm-name" class="text-sm sm:text-base font-bold truncate">OficonTyp — Consultoría Contable y Jurídica</h1>
+                        <span id="hdr-firm-rif" class="text-xs font-mono bg-slate-800 text-slate-200 px-2 py-0.5 rounded-md border border-slate-700">J-40123456-7</span>
+                    </div>
+                    <p class="text-xs text-slate-400 truncate">Contabilidad, Tributos, Parafiscales y Derecho • Anclado al Euro (€) BCV</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openTariffsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-300">
+                    Tarifas / Respaldo
+                </button>
+                <button type="button" onclick="openHistoryModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                    <span>Historial</span>
+                    <span id="history-badge" class="px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold">0</span>
+                </button>
+                <button type="button" onclick="openFirmModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300">
+                    Firma / PIN
+                </button>
+                <button type="button" onclick="openNewServiceModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300">
+                    + Servicio
+                </button>
+
+                <!-- Interruptor Modo Profesional / Vista Cliente -->
+                <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 inline-flex gap-1">
+                    <button id="btn-mode-pro" type="button" onclick="switchMode(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow">
+                        Modo Profesional
+                    </button>
+                    <button id="btn-mode-client" type="button" onclick="switchMode(true)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white">
+                        Vista Cliente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner de Vista Cliente -->
+    <div id="client-banner" class="hidden bg-blue-900 text-white border-b border-blue-700 py-2 px-4 text-xs no-print">
+        <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span><strong>VISTA CLIENTE (SOLO LECTURA):</strong> Propuesta protegida contra edición. Revise el detalle y confirme o solicite ajustes.</span>
+            <button type="button" onclick="handleUnlockClick()" class="px-3 py-1 rounded-lg bg-white text-blue-950 font-bold">
+                Volver a Modo Profesional
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra superior: Tasa única Euro BCV + Perfil/Escala -->
+    <section id="pro-rate-bar" class="bg-white border-b border-slate-200 py-3 no-print">
+        <div class="max-w-[1440px] mx-auto px-4 grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <div class="lg:col-span-4 bg-emerald-50/80 border border-emerald-200 rounded-xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="input-rate-eur" class="text-xs font-extrabold uppercase text-emerald-950">Tasa Euro BCV (Bs.)</label>
+                    <span id="rate-timestamp" class="text-[11px] font-semibold text-emerald-700">Manual</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="input-rate-eur" type="number" step="0.01" min="0.01" value="1009.72" class="w-full px-3 py-1.5 rounded-lg border border-emerald-300 bg-white text-sm font-extrabold text-slate-900">
+                    <span class="text-xs font-bold text-emerald-900 shrink-0">Bs. / €</span>
+                </div>
+                <p class="text-[11px] text-emerald-800 mt-1">Tasa única de conversión offline (sin conflicto con referencias).</p>
+            </div>
+
+            <div class="lg:col-span-8 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-extrabold uppercase text-slate-800">Escala y Perfil del Contribuyente</span>
+                    <span id="scale-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Nivel Medio</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div>
+                        <label for="sel-profile" class="block text-[11px] font-bold text-slate-600 mb-1">Perfil</label>
+                        <select id="sel-profile" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                            <option value="natural">Persona Natural</option>
+                            <option value="firma">Firma Personal</option>
+                            <option value="ordinario" selected>Contribuyente Ordinario</option>
+                            <option value="especial">Contrib. Especial</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="sel-complexity" class="block text-[11px] font-bold text-slate-600 mb-1">Complejidad</label>
+                        <select id="sel-complexity" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                            <option value="low">Nivel Bajo</option>
+                            <option value="mid" selected>Nivel Medio</option>
+                            <option value="high">Nivel Alto</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="input-invoices" class="block text-[11px] font-bold text-slate-600 mb-1">Facturas / Mes</label>
+                        <input id="input-invoices" type="number" min="0" step="10" value="80" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label for="input-workers" class="block text-[11px] font-bold text-slate-600 mb-1">Trabajadores</label>
+                        <div class="flex items-center gap-1.5">
+                            <input id="input-workers" type="number" min="0" step="1" value="5" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                            <label class="flex items-center gap-1 text-[11px] font-bold text-amber-700 cursor-pointer">
+                                <input id="chk-urgent" type="checkbox"> Urg.
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contenido principal: DOS COLUMNAS SIEMPRE VISIBLES -->
+    <main class="max-w-[1440px] w-full mx-auto px-4 py-5 flex-1">
+        <div id="workspace-grid" class="workspace-grid">
+
+            <!-- PANEL IZQUIERDO: CATÁLOGO DE SERVICIOS -->
+            <section id="catalog-panel" class="no-print space-y-3">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h2 class="text-sm font-extrabold text-slate-900">Catálogo de Servicios Contables, Tributarios, Parafiscales y Jurídicos</h2>
+                            <p class="text-xs text-slate-500">Tarifas ancladas al Euro BCV • Sin etiquetas de plan emprendedor</p>
+                        </div>
+                        <input id="input-search" type="text" placeholder="Buscar IVA, IVSS, CONATEL, contrato..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div id="area-tabs" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </section>
+
+            <!-- PANEL DERECHO: PRESUPUESTO / COTIZACIÓN SIEMPRE VISIBLE -->
+            <section id="quote-panel" class="bg-white border border-slate-200 rounded-2xl shadow-md overflow-hidden">
+                <!-- Membrete -->
+                <div class="bg-slate-900 text-white p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
+                                    PRESUPUESTO / COTIZACIÓN
+                                </span>
+                                <span id="quote-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">
+                                    Borrador
+                                </span>
+                            </div>
+                            <h2 id="q-firm-name" class="text-base font-extrabold">OficonTyp — Consultoría Contable y Jurídica</h2>
+                            <p id="q-firm-meta" class="text-xs text-slate-300 mt-0.5">RIF: J-40123456-7 • Socopó, Barinas • 0414-0000000</p>
+                            <p id="q-firm-titular" class="text-xs text-sky-300 mt-0.5">Titular: Lic. / Abg. Titular • CPC / Inpreabogado</p>
+                        </div>
+
+                        <div class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-right shrink-0">
+                            <div class="text-[10px] uppercase text-slate-400">Cotización N°</div>
+                            <div id="q-number" class="font-mono text-sm font-extrabold text-amber-300">COT-2026-001</div>
+                            <div class="text-[11px] text-slate-200">Emisión: <strong id="q-issue"></strong></div>
+                            <div class="text-[11px] text-emerald-300">Vence: <strong id="q-expiry"></strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 space-y-4">
+                    <!-- Datos del Cliente -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-extrabold uppercase text-slate-800">Datos del Cliente / Contribuyente</h3>
+                            <span id="q-profile-label" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Contribuyente Ordinario</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div class="sm:col-span-2">
+                                <label for="cli-name" class="block text-[11px] font-bold text-slate-600 mb-1">Razón Social / Nombre</label>
+                                <input id="cli-name" type="text" placeholder="Ej. Inversiones Los Llanos, C.A." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                            </div>
+                            <div>
+                                <label for="cli-rif" class="block text-[11px] font-bold text-slate-600 mb-1">RIF / Cédula</label>
+                                <input id="cli-rif" type="text" placeholder="Ej. J-40987654-3" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                            </div>
+                            <div>
+                                <label for="cli-phone" class="block text-[11px] font-bold text-slate-600 mb-1">Teléfono / WhatsApp</label>
+                                <input id="cli-phone" type="text" placeholder="Ej. 0414-1234567" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                            </div>
+                            <div>
+                                <label for="cli-email" class="block text-[11px] font-bold text-slate-600 mb-1">Correo Electrónico</label>
+                                <input id="cli-email" type="email" placeholder="Ej. administracion@empresa.com" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                            </div>
+                            <div>
+                                <label for="cli-validity" class="block text-[11px] font-bold text-slate-600 mb-1">Vigencia (días)</label>
+                                <input id="cli-validity" type="number" min="1" max="90" value="5" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Renglones principales de Contabilidad / Servicios -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-extrabold uppercase text-slate-800">Renglones del Presupuesto (Honorarios Principales)</h3>
+                            <button type="button" onclick="clearQuoteItems()" class="no-print text-[11px] font-bold text-rose-600 hover:underline">Vaciar todo</button>
+                        </div>
+                        <div id="quote-items-list" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- BLOQUE SEPARADO Y TOGGLEABLE: PARAFISCALES Y GESTIONES ADICIONALES -->
+                    <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-xs font-extrabold uppercase text-indigo-950">Parafiscales y Gestiones Adicionales</h3>
+                                <p class="text-[11px] text-indigo-800">IVSS, PIE, BANAVIH, INCES, Ministerio del Trabajo (MPPPST), CONATEL y Otros</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 no-print">
+                                <button type="button" onclick="loadDefaultParafiscales()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 border border-indigo-300 text-[11px] font-bold text-indigo-900">
+                                    Cargar Rubros Base
+                                </button>
+                                <select id="sel-parafiscal-mode" class="px-2 py-1 rounded-lg border border-indigo-300 bg-white text-[11px] font-bold text-indigo-950">
+                                    <option value="annex">Anexo / Subtotal Separado</option>
+                                    <option value="include">Incluir en Total General</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="parafiscales-list" class="space-y-2"></div>
+
+                        <div class="text-[11px] text-indigo-950 bg-white/80 border border-indigo-200 rounded-lg px-3 py-2">
+                            <strong>Nota de separación:</strong> Los montos aquí indicados corresponden exclusivamente a <strong>honorarios profesionales</strong> por cálculo, elaboración o gestión. Los pagos de planillas, aportes patronales/laborales, tasas o tributos ante entes oficiales corren por cuenta del contribuyente.
+                        </div>
+                    </div>
+
+                    <!-- Ajuste / Descuento global -->
+                    <div id="adjustment-box" class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-2 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="input-adj-eur" class="text-xs font-bold text-blue-950">
+                                Ajuste / Descuento Global (€) <span class="font-normal text-blue-800">(- descuento / + recargo)</span>
+                            </label>
+                            <div class="flex items-center gap-1">
+                                <input id="input-adj-eur" type="number" step="1" value="0" class="w-24 px-2 py-1 rounded-lg border border-blue-300 bg-white text-xs font-extrabold text-right">
+                                <span class="text-xs font-extrabold text-blue-950">€</span>
+                            </div>
+                        </div>
+                        <input id="input-adj-reason" type="text" placeholder="Motivo del ajuste o descuento (opcional)" class="w-full px-2.5 py-1.5 rounded-lg border border-blue-200 bg-white text-xs">
+                    </div>
+
+                    <!-- Subtotales y Totales en € y Bs. -->
+                    <div class="border-t-2 border-slate-200 pt-3 space-y-2">
+                        <div class="flex justify-between text-xs text-slate-600">
+                            <span>Subtotal Servicios Principales:</span>
+                            <strong id="tot-subtotal-eur" class="text-slate-900">0,00 €</strong>
+                        </div>
+                        <div class="flex justify-between text-xs text-indigo-900">
+                            <span id="lbl-para-subtotal">Subtotal Parafiscales / Gestiones (Anexo):</span>
+                            <strong id="tot-para-eur">0,00 €</strong>
+                        </div>
+                        <div id="row-adj-summary" class="hidden flex justify-between text-xs">
+                            <span id="lbl-adj-reason">Ajuste / Descuento:</span>
+                            <strong id="tot-adj-eur">0,00 €</strong>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-600">
+                            <span>Tasa Euro BCV aplicada:</span>
+                            <strong id="tot-rate-display" class="text-slate-900">Bs. 1.009,72 / €</strong>
+                        </div>
+
+                        <div class="bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
+                            <div>
+                                <div id="lbl-total-eur" class="text-xs font-extrabold uppercase text-slate-900">Total General (€)</div>
+                                <div class="text-[11px] text-slate-500">Anclado al Euro BCV</div>
+                            </div>
+                            <div id="tot-general-eur" class="text-xl font-extrabold text-slate-900">0,00 €</div>
+                        </div>
+
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-extrabold uppercase text-emerald-900">Total Equivalente (Bs.)</div>
+                                <div class="text-[11px] text-emerald-700">Conversión directa BCV</div>
+                            </div>
+                            <div id="tot-general-bs" class="text-lg font-extrabold text-emerald-700">Bs. 0,00</div>
+                        </div>
+
+                        <div id="annex-grand-row" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2 flex items-center justify-between text-xs">
+                            <span class="font-bold text-indigo-950">Total Referencial (Servicios + Anexo Parafiscales):</span>
+                            <strong id="tot-grand-eur" class="text-indigo-950">0,00 €</strong>
+                        </div>
+                    </div>
+
+                    <!-- Observación del cliente -->
+                    <div id="client-note-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950">
+                        <strong>Observación del Cliente:</strong>
+                        <p id="client-note-text" class="mt-1 italic"></p>
+                    </div>
+
+                    <!-- Cláusula cambiaria -->
+                    <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 text-xs text-slate-700">
+                        <strong class="text-amber-900">Cláusula Cambiaria:</strong>
+                        <span id="q-clause"></span>
+                    </div>
+
+                    <!-- Firma y Sello del Profesional -->
+                    <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3.5 flex flex-wrap items-end justify-between gap-4">
+                        <div class="space-y-1 no-print">
+                            <div class="text-xs font-extrabold text-slate-900">Firma y Sello del Profesional</div>
+                            <p id="q-sig-status" class="text-[11px] text-slate-600">Sin imagen cargada (se mostrará firma escrita).</p>
+                            <button type="button" onclick="openFirmModal()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800">
+                                Cargar / Cambiar Firma y Sello
+                            </button>
+                        </div>
+
+                        <div class="flex flex-col items-center min-w-[210px] text-center ml-auto">
+                            <img id="q-sig-img" class="signature-img hidden" alt="Firma y sello del profesional">
+                            <div class="border-t border-slate-500 pt-1 w-full text-xs">
+                                <strong id="q-sig-titular">Lic. / Abg. Titular</strong>
+                                <div id="q-sig-reg" class="text-[11px] text-slate-600">CPC / Inpreabogado • RIF J-40123456-7</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Acciones Modo Profesional -->
+                    <div id="pro-actions" class="space-y-2 no-print">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="window.print()" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                                1. Guardar / Imprimir PDF
+                            </button>
+                            <button type="button" onclick="openClientWhatsApp()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                2. Abrir WhatsApp Cliente
+                            </button>
+                            <button type="button" onclick="copyQuoteWhatsApp()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-900 text-xs font-bold">
+                                Copiar Texto WhatsApp
+                            </button>
+                            <button type="button" onclick="saveQuoteToHistory('Enviado')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                                Guardar en Historial
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <button type="button" onclick="exportQuoteCSV()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">
+                                Exportar CSV / Excel
+                            </button>
+                            <button type="button" onclick="startNewQuote()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold">
+                                Nueva Cotización
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Acciones Vista Cliente -->
+                    <div id="client-actions" class="hidden space-y-2 pt-2 border-t border-slate-200 no-print">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="acceptProposal()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                                Aceptar Propuesta
+                            </button>
+                            <button type="button" onclick="openModal('modal-revision')" class="px-3 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                                Solicitar Revisión
+                            </button>
+                            <button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">
+                                1. Guardar / Imprimir PDF
+                            </button>
+                            <button type="button" onclick="exportQuoteCSV()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs font-bold">
+                                Exportar CSV / Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal: Firma, Sello y PIN Opcional -->
+    <div id="modal-firm" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-5 max-h-[90vh] overflow-y-auto space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                <h3 class="text-sm font-extrabold text-slate-900">Firma, Sello y PIN Opcional</h3>
+                <button type="button" onclick="closeModal('modal-firm')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <form id="form-firm" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nombre de la Firma</label>
+                    <input id="cfg-firm-name" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">RIF de la Firma</label>
+                        <input id="cfg-firm-rif" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Ciudad / Teléfono</label>
+                        <input id="cfg-firm-phone" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Profesional Titular</label>
+                        <input id="cfg-firm-titular" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">CPC / Inpreabogado</label>
+                        <input id="cfg-firm-reg" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                    <label for="cfg-sig-file" class="block text-xs font-bold text-slate-800">Imagen de Firma y Sello (PNG / JPG)</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input id="cfg-sig-file" type="file" accept="image/png,image/jpeg,image/webp" class="flex-1 text-xs">
+                        <button type="button" onclick="clearPendingSignature()" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Quitar</button>
+                    </div>
+                    <div id="cfg-sig-preview-wrap" class="hidden bg-white border border-dashed border-slate-300 rounded-lg p-2 text-center">
+                        <img id="cfg-sig-preview" class="signature-img mx-auto" alt="Vista previa firma">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Cláusula Cambiaria</label>
+                    <textarea id="cfg-firm-clause" rows="3" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+                    <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+                        <input id="cfg-pin-enabled" type="checkbox">
+                        <span>Activar PIN opcional al regresar de Vista Cliente</span>
+                    </label>
+                    <input id="cfg-pin-value" type="text" maxlength="10" placeholder="PIN (ej. 1234)" class="w-full px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-xs font-mono">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-firm')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">Cancelar</button>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Guardar Firma y Datos</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Tarifas / Exportar / Importar / Reset -->
+    <div id="modal-tariffs" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Tarifas Anuales (JSON) y Restablecimiento</h3>
+                <button type="button" onclick="closeModal('modal-tariffs')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <p class="text-xs text-slate-600">
+                Exporta tus precios base en € para respaldar o actualizar el próximo año sin editar HTML, importa un JSON guardado o restablece los valores base.
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="exportTariffsJSON()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Exportar Tarifas JSON</button>
+                <label class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold cursor-pointer">
+                    Importar Tarifas JSON
+                    <input id="input-import-tariffs" type="file" accept="application/json" class="hidden">
+                </label>
+                <button type="button" onclick="resetTariffsToDefault()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Restablecer Base</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: PIN opcional -->
+    <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">PIN de Modo Profesional</h3>
+                <button type="button" onclick="closeModal('modal-pin')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <form id="form-pin" class="space-y-3">
+                <input id="input-pin-check" type="password" required placeholder="Ingrese su PIN" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-mono font-bold">
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-pin')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">Cancelar</button>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Desbloquear</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Nuevo Servicio -->
+    <div id="modal-new-service" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Agregar Servicio al Catálogo</h3>
+                <button type="button" onclick="closeModal('modal-new-service')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <form id="form-new-service" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nombre del Servicio</label>
+                    <input id="ns-name" type="text" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Área</label>
+                        <select id="ns-area" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                            <option value="contabilidad">Contabilidad</option>
+                            <option value="tributos">Tributos</option>
+                            <option value="parafiscales">Parafiscales</option>
+                            <option value="juridico-laboral">Jurídico/Laboral</option>
+                            <option value="sociedades">Sociedades</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Frecuencia</label>
+                        <select id="ns-freq" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs">
+                            <option value="Mensual">Mensual</option>
+                            <option value="Trimestral">Trimestral</option>
+                            <option value="Puntual">Puntual</option>
+                            <option value="Anual">Anual</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Mínimo (€)</label>
+                        <input id="ns-min" type="number" min="1" value="60" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Máximo (€)</label>
+                        <input id="ns-max" type="number" min="1" value="140" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Alcance</label>
+                    <textarea id="ns-scope" rows="2" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-new-service')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">Cancelar</button>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Historial -->
+    <div id="modal-history" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl p-5 max-h-[88vh] overflow-y-auto space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Historial de Cotizaciones</h3>
+                <button type="button" onclick="closeModal('modal-history')" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <div id="history-list" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Solicitar Revisión -->
+    <div id="modal-revision" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">Solicitar Revisión de Propuesta</h3>
+                <button type="button" onclick="closeModal('modal-revision')" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold">Cerrar</button>
+            </div>
+            <form id="form-revision" class="space-y-3">
+                <textarea id="input-revision-text" rows="3" required placeholder="Indique qué desea ajustar o consultar..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('modal-revision')" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">Cancelar</button>
+                    <button type="submit" class="px-4 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold">Enviar Observación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const BASE_SERVICES = [
+            { id: 'cnt-1', area: 'contabilidad', freq: 'Mensual', name: 'Iguala Contable Mensual — Contribuyente Ordinario', minEur: 70, maxEur: 130, scope: 'Libros de Compra y Venta (IVA) + declaración mensual, Mayor/Diario y conciliaciones bancarias.', vol: true },
+            { id: 'cnt-2', area: 'contabilidad', freq: 'Mensual', name: 'Plan Unificado Contable y Tributario PYME', minEur: 120, maxEur: 210, scope: 'Libros de Compra y Venta (IVA) + declaración mensual, retenciones ISLR, tributos municipales y estados mensuales.', vol: true },
+            { id: 'cnt-3', area: 'contabilidad', freq: 'Mensual', name: 'Reconstrucción Contable por Período', minEur: 55, maxEur: 150, scope: 'Depuración de soportes, asientos de ajuste y actualización de libros contables y fiscales.' },
+            { id: 'cnt-4', area: 'contabilidad', freq: 'Anual', name: 'Cierre de Ejercicio VEN-NIF + Informe de Comisario', minEur: 160, maxEur: 380, scope: 'Estados financieros anuales, notas revelatorias y dictamen de comisario mercantil.' },
+            { id: 'trb-1', area: 'tributos', freq: 'Mensual', name: 'Gestión Contribuyente Especial (SENIAT)', minEur: 220, maxEur: 450, scope: 'Libros de Compra y Venta (IVA) + declaración mensual, retenciones quincenales IVA/ISLR, IGTF y anticipos.', vol: true },
+            { id: 'trb-2', area: 'tributos', freq: 'Anual', name: 'Declaración Definitiva y Estimada ISLR', minEur: 95, maxEur: 240, scope: 'Determinación de enriquecimiento neto, conciliación fiscal y presentación electrónica.' },
+            { id: 'trb-3', area: 'tributos', freq: 'Puntual', name: 'Atención de Fiscalización y Recurso Jerárquico', minEur: 180, maxEur: 550, scope: 'Preparación de recaudos, descargos técnicos y escritos de defensa tributaria.' },
+            { id: 'prf-1', area: 'parafiscales', freq: 'Mensual', name: 'Cálculo y Declaración Parafiscales (IVSS, PIE, BANAVIH)', minEur: 45, maxEur: 120, scope: 'Honorario por cálculo de bases, retenciones/aportes y carga en portales oficiales.', staff: true },
+            { id: 'prf-2', area: 'parafiscales', freq: 'Trimestral', name: 'Gestión y Enteramiento INCES', minEur: 35, maxEur: 95, scope: 'Honorario por revisión trimestral de nómina/utilidades y soporte de declaración.' },
+            { id: 'prf-3', area: 'parafiscales', freq: 'Puntual', name: 'Gestoría Ministerio del Trabajo (MPPPST)', minEur: 50, maxEur: 160, scope: 'Honorario por trámites, RNET, solvencias, reposos o actas laborales.' },
+            { id: 'prf-4', area: 'parafiscales', freq: 'Puntual', name: 'Asesoría / Reporte CONATEL', minEur: 70, maxEur: 220, scope: 'Honorario por revisión de obligaciones, soportes o gestiones regulatorias.' },
+            { id: 'jur-1', area: 'juridico-laboral', freq: 'Mensual', name: 'Iguala Jurídica y Laboral Preventiva (LOTTT)', minEur: 130, maxEur: 320, scope: 'Revisión de contratos, nómina y asistencia ante Inspectoría del Trabajo.', staff: true },
+            { id: 'jur-2', area: 'juridico-laboral', freq: 'Puntual', name: 'Redacción y Visado de Contratos Civiles y Mercantiles', minEur: 60, maxEur: 160, scope: 'Arrendamiento comercial, prestación de servicios, suministro y acuerdos.' },
+            { id: 'soc-1', area: 'sociedades', freq: 'Puntual', name: 'Constitución de Compañía Anónima / S.R.L. / Firma', minEur: 150, maxEur: 340, scope: 'Documento constitutivo estatutario, inventario de apertura visado y gestión registral.' },
+            { id: 'soc-2', area: 'sociedades', freq: 'Puntual', name: 'Actas de Asamblea y Aumento / Certificación de Capital', minEur: 95, maxEur: 250, scope: 'Reformas estatutarias, venta de acciones, cambio de junta directiva e informe visado.' }
+        ];
+
+        const DEFAULT_PARAFISCALES = [
+            { id: 'p-ivss', label: 'IVSS (SSO)', freq: 'Mensual', scope: 'Honorario cálculo/declaración aporte patronal y retención', unitEur: 18, qty: 1, enabled: true },
+            { id: 'p-pie', label: 'PIE (RPE)', freq: 'Mensual', scope: 'Honorario cálculo/declaración régimen prestacional de empleo', unitEur: 12, qty: 1, enabled: true },
+            { id: 'p-banavih', label: 'BANAVIH (FAOV)', freq: 'Mensual', scope: 'Honorario cálculo/declaración ahorro habitacional', unitEur: 15, qty: 1, enabled: true },
+            { id: 'p-inces', label: 'INCES', freq: 'Trimestral', scope: 'Honorario revisión/enteramiento trimestral', unitEur: 25, qty: 1, enabled: false },
+            { id: 'p-mintra', label: 'Ministerio del Trabajo (MPPPST)', freq: 'Puntual', scope: 'Honorario trámites, RNET, solvencias o expedientes', unitEur: 40, qty: 1, enabled: false },
+            { id: 'p-conatel', label: 'CONATEL', freq: 'Puntual', scope: 'Honorario asesoría/reporte regulatorio aplicable', unitEur: 60, qty: 1, enabled: false },
+            { id: 'p-otros', label: 'Otros Aportes / Contribuciones', freq: 'Puntual', scope: 'Honorario por leyes o contribuciones especiales', unitEur: 0, qty: 1, enabled: false }
+        ];
+
+        const AREA_TABS = [
+            { id: 'all', label: 'Todos' },
+            { id: 'contabilidad', label: 'Contabilidad' },
+            { id: 'tributos', label: 'Tributos' },
+            { id: 'parafiscales', label: 'Parafiscales' },
+            { id: 'juridico-laboral', label: 'Jurídico/Laboral' },
+            { id: 'sociedades', label: 'Sociedades' }
+        ];
+
+        const STORAGE_KEYS = {
+            firm: 'vzla_cotizador_firm_v3',
+            customServices: 'vzla_cotizador_custom_services_v3',
+            tariffOverrides: 'vzla_cotizador_tariff_overrides_v3',
+            history: 'vzla_cotizador_history_v3'
+        };
+
+        let state = {
+            firm: {
+                name: 'OficonTyp — Consultoría Contable y Jurídica',
+                rif: 'J-40123456-7',
+                phone: 'Socopó, Barinas • 0414-0000000',
+                titular: 'Lic. / Abg. Titular',
+                reg: 'CPC / Inpreabogado',
+                signatureDataUrl: '',
+                pinEnabled: false,
+                pin: '1234',
+                clause: 'Honorarios pactados en Euros (€) como unidad de cuenta; liquidables en Bolívares a la tasa oficial del Euro BCV vigente al momento del pago.'
+            },
+            services: [],
+            tariffOverrides: {},
+            parafiscales: JSON.parse(JSON.stringify(DEFAULT_PARAFISCALES)),
+            parafiscalMode: 'annex',
+            activeArea: 'all',
+            search: '',
+            clientView: false,
+            rateEur: 1009.72,
+            profile: 'ordinario',
+            complexity: 'mid',
+            invoices: 80,
+            workers: 5,
+            urgent: false,
+            adjEur: 0,
+            adjReason: '',
+            customPrices: {},
+            quoteItems: [],
+            meta: {
+                number: 'COT-2026-001',
+                issue: '',
+                expiry: '',
+                status: 'Borrador',
+                clientNote: ''
+            },
+            history: []
+        };
+
+        let pendingSignatureUrl = '';
+
+        function init() {
+            loadFromStorage();
+            initDates();
+            bindEvents();
+            syncFirmUI();
+            renderTabs();
+            renderServices();
+            renderParafiscales();
+            renderQuote();
+            updateHistoryBadge();
+        }
+
+        function loadFromStorage() {
+            try {
+                const f = localStorage.getItem(STORAGE_KEYS.firm);
+                if (f) state.firm = { ...state.firm, ...JSON.parse(f) };
+
+                const to = localStorage.getItem(STORAGE_KEYS.tariffOverrides);
+                if (to) state.tariffOverrides = JSON.parse(to);
+
+                const cs = localStorage.getItem(STORAGE_KEYS.customServices);
+                const customList = cs ? JSON.parse(cs) : [];
+                state.services = [...BASE_SERVICES, ...customList].map(applyTariffOverride);
+
+                const h = localStorage.getItem(STORAGE_KEYS.history);
+                if (h) state.history = JSON.parse(h);
+            } catch (err) {
+                state.services = [...BASE_SERVICES];
+                state.history = [];
+                toast('No se pudo leer el almacenamiento local; se usaron valores base.', 'error');
+            }
+        }
+
+        function applyTariffOverride(svc) {
+            const ov = state.tariffOverrides[svc.id];
+            if (!ov) return { ...svc };
+            return {
+                ...svc,
+                minEur: Number(ov.minEur ?? svc.minEur),
+                maxEur: Number(ov.maxEur ?? svc.maxEur)
+            };
+        }
+
+        function saveFirmStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.firm, JSON.stringify(state.firm));
+            } catch (err) {
+                toast('Aviso: la imagen de firma excede el límite de localStorage.', 'error');
+            }
+        }
+
+        function saveHistoryStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+                updateHistoryBadge();
+            } catch (err) {
+                toast('No se pudo guardar el historial.', 'error');
+            }
+        }
+
+        function initDates() {
+            const now = new Date();
+            const days = Math.max(1, parseInt(document.getElementById('cli-validity').value, 10) || 5);
+            const exp = new Date(now.getTime() + days * 86400000);
+            state.meta.issue = now.toLocaleDateString('es-VE');
+            state.meta.expiry = exp.toLocaleDateString('es-VE');
+            state.meta.number = `COT-${now.getFullYear()}-${String(state.history.length + 1).padStart(3, '0')}`;
+            document.getElementById('q-number').textContent = state.meta.number;
+            document.getElementById('q-issue').textContent = state.meta.issue;
+            document.getElementById('q-expiry').textContent = state.meta.expiry;
+        }
+
+        function bindEvents() {
+            document.getElementById('input-rate-eur').addEventListener('input', (e) => {
+                state.rateEur = Math.max(0.01, parseFloat(e.target.value) || 0.01);
+                renderServices();
+                renderQuote();
+            });
+            document.getElementById('sel-profile').addEventListener('change', (e) => {
+                state.profile = e.target.value;
+                const map = { natural: 'Persona Natural', firma: 'Firma Personal', ordinario: 'Contribuyente Ordinario', especial: 'Contrib. Especial' };
+                document.getElementById('q-profile-label').textContent = map[state.profile] || 'Contribuyente Ordinario';
+                recalcItems();
+                renderServices();
+            });
+            document.getElementById('sel-complexity').addEventListener('change', (e) => {
+                state.complexity = e.target.value;
+                const map = { low: 'Nivel Bajo', mid: 'Nivel Medio', high: 'Nivel Alto' };
+                document.getElementById('scale-badge').textContent = map[state.complexity] + (state.urgent ? ' + Urg.' : '');
+                recalcItems();
+                renderServices();
+            });
+            document.getElementById('input-invoices').addEventListener('input', (e) => {
+                state.invoices = Math.max(0, parseInt(e.target.value, 10) || 0);
+                recalcItems();
+                renderServices();
+            });
+            document.getElementById('input-workers').addEventListener('input', (e) => {
+                state.workers = Math.max(0, parseInt(e.target.value, 10) || 0);
+                recalcItems();
+                renderServices();
+            });
+            document.getElementById('chk-urgent').addEventListener('change', (e) => {
+                state.urgent = e.target.checked;
+                recalcItems();
+                renderServices();
+            });
+            document.getElementById('input-search').addEventListener('input', (e) => {
+                state.search = e.target.value.trim().toLowerCase();
+                renderServices();
+            });
+            document.getElementById('sel-parafiscal-mode').addEventListener('change', (e) => {
+                state.parafiscalMode = e.target.value;
+                renderQuote();
+            });
+            document.getElementById('cli-validity').addEventListener('input', () => {
+                const now = new Date();
+                const days = Math.max(1, parseInt(document.getElementById('cli-validity').value, 10) || 5);
+                state.meta.expiry = new Date(now.getTime() + days * 86400000).toLocaleDateString('es-VE');
+                document.getElementById('q-expiry').textContent = state.meta.expiry;
+            });
+            document.getElementById('input-adj-eur').addEventListener('input', (e) => {
+                state.adjEur = parseFloat(e.target.value) || 0;
+                renderQuote();
+            });
+            document.getElementById('input-adj-reason').addEventListener('input', (e) => {
+                state.adjReason = e.target.value;
+                renderQuote();
+            });
+
+            document.getElementById('cfg-sig-file').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    pendingSignatureUrl = ev.target.result;
+                    document.getElementById('cfg-sig-preview').src = pendingSignatureUrl;
+                    document.getElementById('cfg-sig-preview-wrap').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('form-firm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                state.firm.name = document.getElementById('cfg-firm-name').value.trim();
+                state.firm.rif = document.getElementById('cfg-firm-rif').value.trim().toUpperCase();
+                state.firm.phone = document.getElementById('cfg-firm-phone').value.trim();
+                state.firm.titular = document.getElementById('cfg-firm-titular').value.trim();
+                state.firm.reg = document.getElementById('cfg-firm-reg').value.trim();
+                state.firm.clause = document.getElementById('cfg-firm-clause').value.trim();
+                state.firm.pinEnabled = document.getElementById('cfg-pin-enabled').checked;
+                state.firm.pin = document.getElementById('cfg-pin-value').value.trim() || '1234';
+                state.firm.signatureDataUrl = pendingSignatureUrl;
+                saveFirmStorage();
+                syncFirmUI();
+                closeModal('modal-firm');
+                toast('Firma, sello y datos guardados.', 'success');
+            });
+
+            document.getElementById('form-pin').addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (document.getElementById('input-pin-check').value.trim() === (state.firm.pin || '1234')) {
+                    closeModal('modal-pin');
+                    switchMode(false);
+                    toast('Modo Profesional desbloqueado.', 'success');
+                } else {
+                    toast('PIN incorrecto.', 'error');
+                }
+            });
+
+            document.getElementById('form-new-service').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const svc = {
+                    id: 'custom-' + Date.now(),
+                    area: document.getElementById('ns-area').value,
+                    freq: document.getElementById('ns-freq').value,
+                    name: document.getElementById('ns-name').value.trim(),
+                    minEur: Math.max(1, parseFloat(document.getElementById('ns-min').value) || 50),
+                    maxEur: Math.max(1, parseFloat(document.getElementById('ns-max').value) || 100),
+                    scope: document.getElementById('ns-scope').value.trim()
+                };
+                state.services.push(svc);
+                try {
+                    const customOnly = state.services.filter(s => s.id.startsWith('custom-'));
+                    localStorage.setItem(STORAGE_KEYS.customServices, JSON.stringify(customOnly));
+                } catch (err) {}
+                closeModal('modal-new-service');
+                e.target.reset();
+                renderTabs();
+                renderServices();
+                toast('Servicio agregado al catálogo.', 'success');
+            });
+
+            document.getElementById('input-import-tariffs').addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        state.tariffOverrides = parsed && typeof parsed === 'object' ? parsed : {};
+                        localStorage.setItem(STORAGE_KEYS.tariffOverrides, JSON.stringify(state.tariffOverrides));
+                        state.services = state.services.map(applyTariffOverride);
+                        state.customPrices = {};
+                        recalcItems();
+                        renderServices();
+                        closeModal('modal-tariffs');
+                        toast('Tarifas importadas correctamente.', 'success');
+                    } catch (err) {
+                        toast('Archivo JSON inválido.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            document.getElementById('form-revision').addEventListener('submit', (e) => {
+                e.preventDefault();
+                state.meta.clientNote = document.getElementById('input-revision-text').value.trim();
+                state.meta.status = 'En Revisión';
+                saveQuoteToHistory('En Revisión', true);
+                closeModal('modal-revision');
+                e.target.reset();
+                renderQuote();
+                toast('Observación registrada.', 'info');
+            });
+        }
+
+        function syncFirmUI() {
+            document.getElementById('hdr-firm-name').textContent = state.firm.name;
+            document.getElementById('hdr-firm-rif').textContent = state.firm.rif;
+            document.getElementById('q-firm-name').textContent = state.firm.name;
+            document.getElementById('q-firm-meta').textContent = `RIF: ${state.firm.rif} • ${state.firm.phone}`;
+            document.getElementById('q-firm-titular').textContent = `Titular: ${state.firm.titular} • ${state.firm.reg}`;
+            document.getElementById('q-clause').textContent = state.firm.clause;
+            document.getElementById('q-sig-titular').textContent = state.firm.titular;
+            document.getElementById('q-sig-reg').textContent = `${state.firm.reg} • RIF ${state.firm.rif}`;
+
+            const img = document.getElementById('q-sig-img');
+            const status = document.getElementById('q-sig-status');
+            if (state.firm.signatureDataUrl) {
+                img.src = state.firm.signatureDataUrl;
+                img.classList.remove('hidden');
+                status.textContent = 'Firma y sello activos en el presupuesto y PDF.';
+                status.className = 'text-[11px] font-semibold text-emerald-700';
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+                status.textContent = 'Sin imagen cargada (se mostrará firma escrita).';
+                status.className = 'text-[11px] text-slate-600';
+            }
+        }
+
+        function switchMode(toClient) {
+            if (!toClient && state.clientView && state.firm.pinEnabled) {
+                document.getElementById('input-pin-check').value = '';
+                openModal('modal-pin');
+                return;
+            }
+            state.clientView = toClient;
+            document.getElementById('btn-mode-pro').className = toClient
+                ? 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white'
+                : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow';
+            document.getElementById('btn-mode-client').className = toClient
+                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow'
+                : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+
+            document.getElementById('client-banner').classList.toggle('hidden', !toClient);
+            document.getElementById('pro-rate-bar').classList.toggle('hidden', toClient);
+            document.getElementById('pro-actions').classList.toggle('hidden', toClient);
+            document.getElementById('client-actions').classList.toggle('hidden', !toClient);
+            document.getElementById('adjustment-box').classList.toggle('hidden', toClient);
+            document.getElementById('sel-parafiscal-mode').disabled = toClient;
+
+            ['cli-name', 'cli-rif', 'cli-phone', 'cli-email', 'cli-validity'].forEach(id => {
+                document.getElementById(id).readOnly = toClient;
+            });
+
+            renderParafiscales();
+            renderQuote();
+        }
+
+        function handleUnlockClick() {
+            if (state.firm.pinEnabled) {
+                document.getElementById('input-pin-check').value = '';
+                openModal('modal-pin');
+            } else {
+                switchMode(false);
+            }
+        }
+
+        function computePriceEur(svc) {
+            if (state.customPrices[svc.id] !== undefined) return state.customPrices[svc.id];
+            const ratio = { low: 0, mid: 0.45, high: 1 }[state.complexity] ?? 0.45;
+            let p = svc.minEur + (svc.maxEur - svc.minEur) * ratio;
+            if (state.profile === 'especial') p *= 1.15;
+            if (state.profile === 'natural' && svc.area === 'contabilidad') p *= 0.8;
+            if (svc.vol && state.invoices > 150) p += Math.ceil((state.invoices - 150) / 100) * 15;
+            if (svc.staff && state.workers > 5) p += (state.workers - 5) * 4;
+            if (state.urgent) p *= 1.2;
+            return Math.round(p);
+        }
+
+        function fmtEur(v) { return v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+        function fmtBs(v) { return 'Bs. ' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+        function renderTabs() {
+            const box = document.getElementById('area-tabs');
+            box.innerHTML = AREA_TABS.map(t => {
+                const count = t.id === 'all' ? state.services.length : state.services.filter(s => s.area === t.id).length;
+                const active = state.activeArea === t.id;
+                return `<button type="button" onclick="setArea('${t.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">${t.label} (${count})</button>`;
+            }).join('');
+        }
+
+        function setArea(area) {
+            state.activeArea = area;
+            renderTabs();
+            renderServices();
+        }
+
+        function renderServices() {
+            const grid = document.getElementById('services-grid');
+            const list = state.services.filter(s => {
+                const okArea = state.activeArea === 'all' || s.area === state.activeArea;
+                const okSearch = !state.search || s.name.toLowerCase().includes(state.search) || s.scope.toLowerCase().includes(state.search);
+                return okArea && okSearch;
+            });
+
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full bg-white border border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">Sin servicios para este filtro.</div>';
+                return;
+            }
+
+            grid.innerHTML = list.map(svc => {
+                const eur = computePriceEur(svc);
+                const bs = eur * state.rateEur;
+                const inQuote = state.quoteItems.find(i => i.id === svc.id);
+                return `
+                    <article class="bg-white border ${inQuote ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-slate-200'} rounded-xl p-3.5 shadow-sm flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${svc.area}</span>
+                                <span class="text-[11px] text-slate-500 font-semibold">${svc.freq} • ${svc.minEur}€–${svc.maxEur}€</span>
+                            </div>
+                            <h3 class="text-xs font-extrabold text-slate-900 leading-snug">${escapeHtml(svc.name)}</h3>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">${escapeHtml(svc.scope)}</p>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="text-xs font-extrabold text-slate-900">${fmtEur(eur)}</div>
+                                <div class="text-xs font-bold text-emerald-700">${fmtBs(bs)}</div>
+                            </div>
+                            <button type="button" onclick="addServiceToQuote('${svc.id}')" class="w-full py-2 rounded-lg text-xs font-bold ${inQuote ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+                                ${inQuote ? `En Presupuesto (${inQuote.qty}) • + Agregar` : '+ Agregar'}
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function addServiceToQuote(id) {
+            const svc = state.services.find(s => s.id === id);
+            if (!svc) return;
+            const unitEur = computePriceEur(svc);
+            const found = state.quoteItems.find(i => i.id === id);
+            if (found) {
+                found.qty += 1;
+                found.unitEur = unitEur;
+            } else {
+                state.quoteItems.push({ id: svc.id, area: svc.area, freq: svc.freq, name: svc.name, scope: svc.scope, unitEur, qty: 1 });
+            }
+            renderServices();
+            renderQuote();
+            toast(`Agregado: ${svc.name}`, 'success');
+        }
+
+        function recalcItems() {
+            state.quoteItems.forEach(it => {
+                const svc = state.services.find(s => s.id === it.id);
+                if (svc && state.customPrices[it.id] === undefined) it.unitEur = computePriceEur(svc);
+            });
+            renderQuote();
+        }
+
+        function updateItemField(idx, field, value) {
+            const it = state.quoteItems[idx];
+            if (!it) return;
+            if (field === 'unitEur') {
+                it.unitEur = Math.max(0, parseFloat(value) || 0);
+                state.customPrices[it.id] = it.unitEur;
+                renderServices();
+                renderQuote();
+            } else if (field === 'qty') {
+                it.qty = Math.max(1, parseInt(value, 10) || 1);
+                renderServices();
+                renderQuote();
+            } else {
+                it[field] = value;
+            }
+        }
+
+        function removeQuoteItem(idx) {
+            state.quoteItems.splice(idx, 1);
+            renderServices();
+            renderQuote();
+        }
+
+        function clearQuoteItems() {
+            state.quoteItems = [];
+            renderServices();
+            renderQuote();
+        }
+
+        function loadDefaultParafiscales() {
+            state.parafiscales = JSON.parse(JSON.stringify(DEFAULT_PARAFISCALES));
+            renderParafiscales();
+            renderQuote();
+            toast('Rubros base de parafiscales cargados.', 'info');
+        }
+
+        function renderParafiscales() {
+            const box = document.getElementById('parafiscales-list');
+            const rows = state.clientView ? state.parafiscales.filter(p => p.enabled) : state.parafiscales;
+
+            if (!rows.length) {
+                box.innerHTML = '<div class="text-[11px] text-indigo-800 italic">Sin rubros de parafiscales activos en esta propuesta.</div>';
+                return;
+            }
+
+            box.innerHTML = rows.map(p => {
+                const realIdx = state.parafiscales.findIndex(x => x.id === p.id);
+                const subEur = p.enabled ? p.unitEur * p.qty : 0;
+                return `
+                    <div class="bg-white border ${p.enabled ? 'border-indigo-300' : 'border-slate-200 opacity-75'} rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <label class="flex items-center gap-2 font-bold text-slate-900 cursor-pointer min-w-[180px]">
+                            <input type="checkbox" ${p.enabled ? 'checked' : ''} ${state.clientView ? 'disabled' : ''} onchange="toggleParafiscal(${realIdx}, this.checked)">
+                            <span>${escapeHtml(p.label)}</span>
+                            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${p.freq}</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2 ml-auto">
+                            ${!state.clientView ? `
+                                <label class="no-print flex items-center gap-1 text-[11px] text-slate-600">
+                                    Cant.
+                                    <input type="number" min="1" value="${p.qty}" onchange="updateParafiscal(${realIdx}, 'qty', this.value)" class="w-12 px-1.5 py-0.5 rounded border border-slate-300 text-center font-bold">
+                                </label>
+                                <label class="no-print flex items-center gap-1 text-[11px] text-slate-600">
+                                    €
+                                    <input type="number" min="0" step="1" value="${p.unitEur}" onchange="updateParafiscal(${realIdx}, 'unitEur', this.value)" class="w-16 px-1.5 py-0.5 rounded border border-slate-300 text-right font-bold">
+                                </label>
+                            ` : `
+                                <span class="text-[11px] text-slate-600">${p.qty}x ${fmtEur(p.unitEur)}</span>
+                            `}
+                            <strong class="text-indigo-950 min-w-[78px] text-right">${fmtEur(subEur)}</strong>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleParafiscal(idx, enabled) {
+            if (!state.parafiscales[idx]) return;
+            state.parafiscales[idx].enabled = enabled;
+            renderParafiscales();
+            renderQuote();
+        }
+
+        function updateParafiscal(idx, field, val) {
+            const p = state.parafiscales[idx];
+            if (!p) return;
+            if (field === 'qty') p.qty = Math.max(1, parseInt(val, 10) || 1);
+            if (field === 'unitEur') p.unitEur = Math.max(0, parseFloat(val) || 0);
+            renderQuote();
+        }
+
+        function getTotals() {
+            const subtotalEur = state.quoteItems.reduce((acc, it) => acc + it.unitEur * it.qty, 0);
+            const paraEur = state.parafiscales.reduce((acc, p) => acc + (p.enabled ? p.unitEur * p.qty : 0), 0);
+            const includePara = state.parafiscalMode === 'include';
+            const baseSum = subtotalEur + (includePara ? paraEur : 0);
+            const totalEur = Math.max(0, baseSum + (state.adjEur || 0));
+            const totalBs = totalEur * state.rateEur;
+            const grandEur = includePara ? totalEur : (totalEur + paraEur);
+            return { subtotalEur, paraEur, includePara, totalEur, totalBs, grandEur };
+        }
+
+        function renderQuote() {
+            const box = document.getElementById('quote-items-list');
+            document.getElementById('tot-rate-display').textContent = `${fmtBs(state.rateEur)} / €`;
+
+            const noteBox = document.getElementById('client-note-box');
+            if (state.meta.clientNote) {
+                noteBox.classList.remove('hidden');
+                document.getElementById('client-note-text').textContent = state.meta.clientNote;
+            } else {
+                noteBox.classList.add('hidden');
+            }
+
+            if (!state.quoteItems.length) {
+                box.innerHTML = '<div class="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center text-xs text-slate-500">Agregue servicios desde el catálogo izquierdo con <strong>+ Agregar</strong>.</div>';
+            } else {
+                box.innerHTML = state.quoteItems.map((it, idx) => {
+                    const subEur = it.unitEur * it.qty;
+                    const subBs = subEur * state.rateEur;
+                    return `
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex-1 space-y-1.5">
+                                    ${!state.clientView ? `
+                                        <input type="text" value="${escapeHtml(it.name)}" onchange="updateItemField(${idx}, 'name', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                                        <textarea rows="2" onchange="updateItemField(${idx}, 'scope', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-[11px] text-slate-700">${escapeHtml(it.scope)}</textarea>
+                                    ` : `
+                                        <div class="text-xs font-bold text-slate-900">${escapeHtml(it.name)}</div>
+                                        <div class="text-[11px] text-slate-600">${escapeHtml(it.scope)}</div>
+                                    `}
+                                </div>
+                                ${!state.clientView ? `<button type="button" onclick="removeQuoteItem(${idx})" class="no-print w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-sm flex items-center justify-center shrink-0">×</button>` : ''}
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                    <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">${it.freq}</span>
+                                    ${!state.clientView ? `
+                                        <label class="no-print flex items-center gap-1 text-slate-600 font-semibold">Cant. <input type="number" min="1" value="${it.qty}" onchange="updateItemField(${idx}, 'qty', this.value)" class="w-14 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-bold text-center"></label>
+                                        <label class="no-print flex items-center gap-1 text-slate-600 font-semibold">Unit. € <input type="number" min="0" step="1" value="${it.unitEur}" onchange="updateItemField(${idx}, 'unitEur', this.value)" class="w-20 px-1.5 py-0.5 rounded border border-slate-300 bg-white font-bold text-right"></label>
+                                    ` : `<span class="text-slate-600">Cant.: <strong>${it.qty}</strong> × ${fmtEur(it.unitEur)}</span>`}
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs font-extrabold text-slate-900">${fmtEur(subEur)}</span>
+                                    <span class="text-[11px] font-bold text-emerald-700 ml-1.5">(${fmtBs(subBs)})</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const { subtotalEur, paraEur, includePara, totalEur, totalBs, grandEur } = getTotals();
+            document.getElementById('tot-subtotal-eur').textContent = fmtEur(subtotalEur);
+            document.getElementById('lbl-para-subtotal').textContent = includePara
+                ? 'Subtotal Parafiscales / Gestiones (Incluido):'
+                : 'Subtotal Parafiscales / Gestiones (Anexo):';
+            document.getElementById('tot-para-eur').textContent = fmtEur(paraEur);
+
+            const adjRow = document.getElementById('row-adj-summary');
+            if (state.adjEur !== 0) {
+                adjRow.classList.remove('hidden');
+                document.getElementById('lbl-adj-reason').textContent = state.adjReason || (state.adjEur < 0 ? 'Descuento global' : 'Recargo global');
+                const adjEl = document.getElementById('tot-adj-eur');
+                adjEl.textContent = (state.adjEur > 0 ? '+ ' : '- ') + fmtEur(Math.abs(state.adjEur));
+                adjEl.className = state.adjEur < 0 ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold';
+            } else {
+                adjRow.classList.add('hidden');
+            }
+
+            document.getElementById('tot-general-eur').textContent = fmtEur(totalEur);
+            document.getElementById('tot-general-bs').textContent = fmtBs(totalBs);
+
+            const grandRow = document.getElementById('annex-grand-row');
+            if (!includePara && paraEur > 0) {
+                grandRow.classList.remove('hidden');
+                document.getElementById('tot-grand-eur').textContent = `${fmtEur(grandEur)} (${fmtBs(grandEur * state.rateEur)})`;
+            } else {
+                grandRow.classList.add('hidden');
+            }
+        }
+
+        function normalizePhoneVE(raw) {
+            const digits = String(raw || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('0') && digits.length === 11) return '58' + digits.slice(1);
+            if (digits.length === 10 && digits.startsWith('4')) return '58' + digits;
+            return digits;
+        }
+
+        function buildWhatsAppText() {
+            const name = document.getElementById('cli-name').value.trim() || 'Estimado Cliente';
+            const rif = document.getElementById('cli-rif').value.trim().toUpperCase();
+            const { totalEur, totalBs, paraEur, includePara, grandEur } = getTotals();
+            const lines = state.quoteItems.map(it => `• *${it.name}* (${it.qty}x): *${fmtEur(it.unitEur * it.qty)}*`);
+            const activePara = state.parafiscales.filter(p => p.enabled);
+            const paraLines = activePara.length
+                ? ['', `📌 *Parafiscales/Gestiones (${includePara ? 'Incluidos' : 'Anexo'}):*`, ...activePara.map(p => `  - ${p.label}: ${fmtEur(p.unitEur * p.qty)}`)]
+                : [];
+            return [
+                `*${state.firm.name.toUpperCase()}* (${state.firm.rif})`,
+                `📋 *Cotización ${state.meta.number}* • Vence: ${state.meta.expiry}`,
+                `👤 Cliente: *${name}*${rif ? ` (${rif})` : ''}`,
+                '',
+                ...lines,
+                ...paraLines,
+                '',
+                `💶 *Total Cotización:* *${fmtEur(totalEur)}*`,
+                `🇻🇪 *Equivalente BCV:* *${fmtBs(totalBs)}*`,
+                (!includePara && paraEur > 0) ? `📊 *Total Referencial con Anexo:* *${fmtEur(grandEur)}*` : '',
+                `_(Tasa: ${fmtBs(state.rateEur)}/€ • Honorarios excluyen pagos directos a entes)_`
+            ].filter(Boolean).join('\n');
+        }
+
+        function openClientWhatsApp() {
+            if (!state.quoteItems.length && !state.parafiscales.some(p => p.enabled)) {
+                toast('Agregue servicios o rubros primero.', 'error');
+                return;
+            }
+            const phone = normalizePhoneVE(document.getElementById('cli-phone').value);
+            const text = encodeURIComponent(buildWhatsAppText());
+            const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+            toast('Abriendo WhatsApp... Recuerde adjuntar el PDF guardado.', 'info');
+        }
+
+        function copyQuoteWhatsApp() {
+            const ta = document.createElement('textarea');
+            ta.value = buildWhatsAppText();
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            toast('Resumen copiado para WhatsApp.', 'success');
+        }
+
+        function exportQuoteCSV() {
+            const { subtotalEur, paraEur, totalEur, totalBs } = getTotals();
+            const rows = [
+                ['Cotización', state.meta.number, 'Cliente', document.getElementById('cli-name').value || 'N/A'],
+                ['Concepto', 'Cantidad', 'Unitario (€)', 'Subtotal (€)', 'Equivalente Bs.']
+            ];
+            state.quoteItems.forEach(it => rows.push([it.name, it.qty, it.unitEur.toFixed(2), (it.unitEur * it.qty).toFixed(2), (it.unitEur * it.qty * state.rateEur).toFixed(2)]));
+            state.parafiscales.filter(p => p.enabled).forEach(p => rows.push([`[Parafiscal] ${p.label}`, p.qty, p.unitEur.toFixed(2), (p.unitEur * p.qty).toFixed(2), (p.unitEur * p.qty * state.rateEur).toFixed(2)]));
+            rows.push(['Subtotal Principal', '', '', subtotalEur.toFixed(2), (subtotalEur * state.rateEur).toFixed(2)]);
+            rows.push(['Subtotal Parafiscales', '', '', paraEur.toFixed(2), (paraEur * state.rateEur).toFixed(2)]);
+            rows.push(['TOTAL', '', '', totalEur.toFixed(2), totalBs.toFixed(2)]);
+            const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.meta.number}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast('CSV descargado.', 'success');
+        }
+
+        function exportTariffsJSON() {
+            const payload = {};
+            state.services.forEach(s => { payload[s.id] = { minEur: s.minEur, maxEur: s.maxEur }; });
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tarifas_cotizador_${new Date().getFullYear()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast('Tarifas exportadas en JSON.', 'success');
+        }
+
+        function resetTariffsToDefault() {
+            state.tariffOverrides = {};
+            state.customPrices = {};
+            localStorage.removeItem(STORAGE_KEYS.tariffOverrides);
+            const customOnly = state.services.filter(s => s.id.startsWith('custom-'));
+            state.services = [...BASE_SERVICES, ...customOnly];
+            recalcItems();
+            renderServices();
+            closeModal('modal-tariffs');
+            toast('Tarifas restablecidas a valores base.', 'info');
+        }
+
+        function saveQuoteToHistory(statusOverride = null, silent = false) {
+            if (statusOverride) state.meta.status = statusOverride;
+            document.getElementById('quote-status-badge').textContent = state.meta.status;
+            const { totalEur, totalBs } = getTotals();
+            const rec = {
+                number: state.meta.number,
+                issue: state.meta.issue,
+                expiry: state.meta.expiry,
+                status: state.meta.status,
+                clientNote: state.meta.clientNote,
+                client: {
+                    name: document.getElementById('cli-name').value.trim() || 'Cliente sin nombre',
+                    rif: document.getElementById('cli-rif').value.trim().toUpperCase() || 'Sin RIF',
+                    phone: document.getElementById('cli-phone').value.trim(),
+                    email: document.getElementById('cli-email').value.trim(),
+                    validity: parseInt(document.getElementById('cli-validity').value, 10) || 5
+                },
+                rateEur: state.rateEur,
+                adjEur: state.adjEur,
+                adjReason: state.adjReason,
+                parafiscalMode: state.parafiscalMode,
+                parafiscales: JSON.parse(JSON.stringify(state.parafiscales)),
+                items: JSON.parse(JSON.stringify(state.quoteItems)),
+                totalEur,
+                totalBs
+            };
+            const idx = state.history.findIndex(h => h.number === rec.number);
+            if (idx >= 0) state.history[idx] = rec;
+            else state.history.unshift(rec);
+            saveHistoryStorage();
+            if (!silent) toast(`Guardado en historial (${rec.number}).`, 'success');
+        }
+
+        function acceptProposal() {
+            state.meta.status = 'Aceptado';
+            saveQuoteToHistory('Aceptado', true);
+            toast('Propuesta marcada como Aceptada.', 'success');
+        }
+
+        function updateHistoryBadge() { document.getElementById('history-badge').textContent = state.history.length; }
+
+        function openHistoryModal() {
+            const box = document.getElementById('history-list');
+            if (!state.history.length) {
+                box.innerHTML = '<div class="border-2 border-dashed border-slate-200 rounded-xl p-6 text-center text-xs text-slate-500">Aún no hay cotizaciones guardadas.</div>';
+            } else {
+                box.innerHTML = state.history.map((h, i) => `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-extrabold text-slate-900">${h.number} • <span class="text-blue-700">${h.status}</span></div>
+                            <div class="text-xs text-slate-700">${escapeHtml(h.client.name)} (${escapeHtml(h.client.rif)})</div>
+                            <div class="text-[11px] font-bold text-emerald-700">${fmtEur(h.totalEur)} • ${fmtBs(h.totalBs)}</div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="loadHistory(${i}, false)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold">Editar</button>
+                            <button type="button" onclick="loadHistory(${i}, true)" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">Vista Cliente</button>
+                            <button type="button" onclick="deleteHistory(${i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Borrar</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            openModal('modal-history');
+        }
+
+        function loadHistory(idx, asClient) {
+            const h = state.history[idx];
+            if (!h) return;
+            state.meta = { number: h.number, issue: h.issue, expiry: h.expiry, status: h.status, clientNote: h.clientNote || '' };
+            state.rateEur = h.rateEur || state.rateEur;
+            state.adjEur = h.adjEur || 0;
+            state.adjReason = h.adjReason || '';
+            state.parafiscalMode = h.parafiscalMode || 'annex';
+            state.parafiscales = JSON.parse(JSON.stringify(h.parafiscales || DEFAULT_PARAFISCALES));
+            state.quoteItems = JSON.parse(JSON.stringify(h.items || []));
+
+            document.getElementById('cli-name').value = h.client.name || '';
+            document.getElementById('cli-rif').value = h.client.rif || '';
+            document.getElementById('cli-phone').value = h.client.phone || '';
+            document.getElementById('cli-email').value = h.client.email || '';
+            document.getElementById('cli-validity').value = h.client.validity || 5;
+            document.getElementById('input-rate-eur').value = state.rateEur;
+            document.getElementById('input-adj-eur').value = state.adjEur;
+            document.getElementById('input-adj-reason').value = state.adjReason;
+            document.getElementById('sel-parafiscal-mode').value = state.parafiscalMode;
+            document.getElementById('q-number').textContent = state.meta.number;
+            document.getElementById('q-issue').textContent = state.meta.issue;
+            document.getElementById('q-expiry').textContent = state.meta.expiry;
+            document.getElementById('quote-status-badge').textContent = state.meta.status;
+
+            closeModal('modal-history');
+            renderServices();
+            renderParafiscales();
+            renderQuote();
+            switchMode(asClient);
+        }
+
+        function deleteHistory(idx) {
+            state.history.splice(idx, 1);
+            saveHistoryStorage();
+            openHistoryModal();
+        }
+
+        function startNewQuote() {
+            state.quoteItems = [];
+            state.customPrices = {};
+            state.parafiscales = JSON.parse(JSON.stringify(DEFAULT_PARAFISCALES));
+            state.parafiscalMode = 'annex';
+            state.adjEur = 0;
+            state.adjReason = '';
+            state.meta.status = 'Borrador';
+            state.meta.clientNote = '';
+            document.getElementById('cli-name').value = '';
+            document.getElementById('cli-rif').value = '';
+            document.getElementById('cli-phone').value = '';
+            document.getElementById('cli-email').value = '';
+            document.getElementById('cli-validity').value = 5;
+            document.getElementById('input-adj-eur').value = 0;
+            document.getElementById('input-adj-reason').value = '';
+            document.getElementById('sel-parafiscal-mode').value = 'annex';
+            document.getElementById('quote-status-badge').textContent = 'Borrador';
+            initDates();
+            renderServices();
+            renderParafiscales();
+            renderQuote();
+            toast('Nueva cotización lista.', 'info');
+        }
+
+        function openFirmModal() {
+            document.getElementById('cfg-firm-name').value = state.firm.name;
+            document.getElementById('cfg-firm-rif').value = state.firm.rif;
+            document.getElementById('cfg-firm-phone').value = state.firm.phone;
+            document.getElementById('cfg-firm-titular').value = state.firm.titular;
+            document.getElementById('cfg-firm-reg').value = state.firm.reg;
+            document.getElementById('cfg-firm-clause').value = state.firm.clause;
+            document.getElementById('cfg-pin-enabled').checked = !!state.firm.pinEnabled;
+            document.getElementById('cfg-pin-value').value = state.firm.pin || '1234';
+            document.getElementById('cfg-sig-file').value = '';
+            pendingSignatureUrl = state.firm.signatureDataUrl || '';
+
+            const wrap = document.getElementById('cfg-sig-preview-wrap');
+            const img = document.getElementById('cfg-sig-preview');
+            if (pendingSignatureUrl) {
+                img.src = pendingSignatureUrl;
+                wrap.classList.remove('hidden');
+            } else {
+                img.src = '';
+                wrap.classList.add('hidden');
+            }
+            openModal('modal-firm');
+        }
+
+        function clearPendingSignature() {
+            pendingSignatureUrl = '';
+            document.getElementById('cfg-sig-file').value = '';
+            document.getElementById('cfg-sig-preview').src = '';
+            document.getElementById('cfg-sig-preview-wrap').classList.add('hidden');
+        }
+
+        function openTariffsModal() { openModal('modal-tariffs'); }
+        function openNewServiceModal() { openModal('modal-new-service'); }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function toast(msg, type = 'success') {
+            const stack = document.getElementById('toast-stack');
+            const el = document.createElement('div');
+            const colors = { success: 'border-emerald-500', error: 'border-rose-500', info: 'border-sky-500' };
+            el.className = `bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border-l-4 ${colors[type] || colors.success}`;
+            el.textContent = msg;
+            stack.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
